@@ -1,6 +1,8 @@
 """Local MCP adapter for Metarise Studio. Run with the MCP host over stdio."""
 from __future__ import annotations
 
+import argparse
+from importlib.metadata import PackageNotFoundError, version
 import json
 import os
 from pathlib import Path
@@ -47,6 +49,16 @@ def configured_directory(name: str) -> Path:
         raise ValueError(f"{name} must be a directory.")
     return directory
 
+def studio_directory() -> Path:
+    # Packaged installations include a pinned snapshot of the CLI engine.
+    # Source checkouts and advanced users may explicitly select a trusted engine.
+    if os.environ.get("METARISE_STUDIO_DIR"):
+        return configured_directory("METARISE_STUDIO_DIR")
+    bundled = Path(__file__).resolve().parent / "engine"
+    if bundled.is_dir() and all((bundled / name).is_file() for name in SCRIPT_NAMES):
+        return bundled
+    raise ValueError("No bundled engine found. Set METARISE_STUDIO_DIR to a trusted Studio checkout.")
+
 def workspace() -> Path:
     return configured_directory("METARISE_WORKSPACE")
 
@@ -86,7 +98,7 @@ def new_job() -> Path:
 def execute(script: str, args: list[str | Path | int | float], target: Path) -> dict[str, Any]:
     if script not in SCRIPT_NAMES:
         raise ValueError("Unknown Studio module.")
-    studio = configured_directory("METARISE_STUDIO_DIR")
+    studio = studio_directory()
     program = studio / script
     if not program.is_file():
         raise ValueError(f"Missing Studio module {script}. Check METARISE_STUDIO_DIR.")
@@ -238,5 +250,16 @@ def produce_drafts(source: str, transcript: str | None = None, count: int = 3,
     result = execute("production_workflow.py", args, target)
     return {**result, "review_required": True}
 
-if __name__ == "__main__":
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Metarise Studio local MCP server (stdio).")
+    try:
+        release = version("metarise-mcp-server")
+    except PackageNotFoundError:
+        release = "source checkout"
+    parser.add_argument("--version", action="version", version=f"metarise-mcp-server {release}")
+    parser.parse_args()
     mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
