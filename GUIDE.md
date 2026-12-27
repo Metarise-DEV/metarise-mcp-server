@@ -24,6 +24,34 @@ Turn a human-reviewed editing instruction into an actual Studio operation — in
 
 ## Install
 
+### Install the packaged server (v0.2.0)
+
+Download the wheel from [GitHub Releases](https://github.com/Metarise-DEV/metarise-mcp-server/releases). The distribution includes the pinned Studio CLI modules, but not FFmpeg, the Studio GUI or optional inference models.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install ./metarise_mcp_server-0.2.0-py3-none-any.whl
+metarise-mcp-server --version
+mkdir -p "$HOME/MetariseMedia"
+```
+
+Optional dependencies can be installed directly from the wheel with `python -m pip install "./metarise_mcp_server-0.2.0-py3-none-any.whl[subtitles,smart-crop]"`. Cache a model explicitly before transcription.
+
+For Claude Desktop, point `command` at the installed executable (for example, `/absolute/path/.venv/bin/metarise-mcp-server`); use an empty `args` list and set only `METARISE_WORKSPACE` and an appropriate `PATH` in `env`. For Claude Code:
+
+```sh
+claude mcp add --transport stdio \
+  --env "METARISE_WORKSPACE=$HOME/MetariseMedia" \
+  metarise -- "$(pwd)/.venv/bin/metarise-mcp-server"
+```
+
+On Windows activate with `.venv\Scripts\Activate.ps1` and use the executable in `.venv\Scripts`.
+
+Do not set `METARISE_STUDIO_DIR` unless you specifically want to override the bundled engine with a trusted Studio checkout.
+
+### Install from source
+
 Requirements: Python 3.12, Git, FFmpeg and FFprobe with H.264 encoding and libass support. On macOS install FFmpeg with `brew install ffmpeg`.
 
 Clone both repositories into the same parent folder:
@@ -53,6 +81,8 @@ Transcription uses cached models only. Before calling the transcription tool, ex
 
 ### Claude Desktop
 
+For a wheel installation, use the installed executable configuration described above. The following example uses a source checkout.
+
 Add a server to your existing `claude_desktop_config.json` under `mcpServers`. Replace the example absolute paths with your own. The example is for macOS/Linux; on Windows use the virtual environment's `python.exe` and JSON-escaped Windows paths.
 
 ```json
@@ -75,7 +105,7 @@ Restart Claude Desktop, then look for Metarise's available tools. Adjust PATH so
 
 ### Claude Code
 
-From the MCP repository directory with the virtual environment activated:
+For a wheel installation, use the packaged command shown above. For a source checkout, run the following from the MCP repository directory with the virtual environment activated:
 
 ```sh
 claude mcp add --transport stdio \
