@@ -6,7 +6,7 @@
 
 Connect an MCP client to Metarise Studio's editing engine: inspect recordings, prepare vertical videos, generate captions and produce reviewable clips with natural-language instructions.
 
-[Get started](#install) · [Connect to Claude](#connect-to-claude) · [Tool reference](#tools) · [Download v0.1.0](https://github.com/Metarise-DEV/metarise-mcp-server/releases/tag/v0.1.0)
+[Get started](#install) · [Connect to Claude](#connect-to-claude) · [Tool reference](#tools) · [Downloads](https://github.com/Metarise-DEV/metarise-mcp-server/releases)
 
 [![MCP integration](https://github.com/Metarise-DEV/metarise-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/Metarise-DEV/metarise-mcp-server/actions/workflows/ci.yml)
 [MIT license](LICENSE) · [Studio engine](https://github.com/Metarise-DEV/metarise-creator-toolkit)
@@ -96,19 +96,19 @@ The planning tools propose edits; they do not publish content or predict engagem
 
 ## Install
 
-**Requirements:** Python 3.12, Git, FFmpeg and FFprobe with H.264 and libass. Install FFmpeg with `brew install ffmpeg` on macOS.
+**Requirements:** Python 3.12, FFmpeg and FFprobe with H.264 and libass. Install FFmpeg with `brew install ffmpeg` on macOS.
+
+Download the Python wheel from [GitHub Releases](https://github.com/Metarise-DEV/metarise-mcp-server/releases). The 0.2.0 distribution includes the Studio CLI engine; no Studio checkout is needed.
 
 ```sh
-git clone https://github.com/Metarise-DEV/metarise-creator-toolkit.git
-git clone https://github.com/Metarise-DEV/metarise-mcp-server.git
-cd metarise-mcp-server
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install ./metarise_mcp_server-0.2.0-py3-none-any.whl
+metarise-mcp-server --version
 mkdir -p "$HOME/MetariseMedia"
 ```
 
-See the [installation guide](GUIDE.md#install) for Windows, local Whisper models and optional face tracking.
+See the [installation guide](GUIDE.md#install) for source installation, Windows and optional Whisper/face detection dependencies. [Distribution and PyPI publishing](PACKAGING.md). PyPI installation will be advertised once the release is registered there.
 
 ## Connect to Claude
 
@@ -116,7 +116,7 @@ See the [installation guide](GUIDE.md#install) for Windows, local Whisper models
 | :--- | :--- |
 | **Claude Desktop** | [Add the local server configuration](GUIDE.md#claude-desktop) |
 | **Claude Code** | [Register the MCP server](GUIDE.md#claude-code) |
-| **Other MCP clients** | Launch `server.py` with the virtual environment's Python over stdio. Set `METARISE_STUDIO_DIR` and `METARISE_WORKSPACE` to existing absolute paths. |
+| **Other MCP clients** | Launch the installed `metarise-mcp-server` command over stdio. Set `METARISE_WORKSPACE` to an existing absolute directory. |
 
 Once connected, put a trusted video in the configured workspace and ask the client to inspect it. The server performs its first render only when the corresponding tool is invoked.
 
@@ -132,7 +132,8 @@ Once connected, put a trusted video in the configured workspace and ask the clie
 ## Documentation
 
 - [User guide](GUIDE.md) — installation, Claude Desktop and Claude Code configurations, optional models, privacy and tests.
-- [Source release v0.1.0](https://github.com/Metarise-DEV/metarise-mcp-server/releases/tag/v0.1.0) — download the adapter source.
+- [Releases](https://github.com/Metarise-DEV/metarise-mcp-server/releases) — Python distributions and source releases.
+- [Packaging](PACKAGING.md) — reproducible build, tested engine snapshot and publishing setup.
 - [GitHub Actions](https://github.com/Metarise-DEV/metarise-mcp-server/actions) — MCP protocol and real media export checks.
 - [Metarise Studio](https://github.com/Metarise-DEV/metarise-creator-toolkit) — the local production engine.
 - [Issues](https://github.com/Metarise-DEV/metarise-mcp-server/issues) — reproducible bugs and feature requests.
