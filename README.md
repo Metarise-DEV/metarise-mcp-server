@@ -40,7 +40,7 @@ Claude Desktop / Claude Code / MCP client
 
 ### A real MCP execution
 
-The following result was observed in an actual local MCP client session using the photo-based sample and its supplied SRT captions. It is not a generated mockup or an interface screenshot.
+Recorded through a local MCP client using the sample video and its matching SRT captions.
 
 | Stage | Source | Completed export |
 | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ inspect_media("exports/job-ywlr9ybu/captioned.mp4")
   720 × 1280 · H.264 · 30 fps · 6.000 s
 ```
 
-This is a shortened transcription of the actual result; generated job folder names change on every run.
+Paths are relative to the workspace; job folder names are unique for each export.
 
 </details>
 
