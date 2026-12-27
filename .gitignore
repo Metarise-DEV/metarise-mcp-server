@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 exports/
 .env
+dist/
+build/
+*.egg-info/
+.design-preview/
