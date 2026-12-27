@@ -15,10 +15,14 @@ import zipfile
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-import server
-
-STUDIO = Path(os.environ.get("METARISE_STUDIO_DIR",
-                            Path(__file__).resolve().parent.parent / "metarise-creator-toolkit")).resolve()
+INSTALLED = os.environ.get("METARISE_TEST_PACKAGE") == "1"
+if INSTALLED:
+    from metarise_mcp_server import server
+    STUDIO = Path(server.__file__).resolve().parent / "engine"
+else:
+    import server
+    STUDIO = Path(os.environ.get("METARISE_STUDIO_DIR",
+                                Path(__file__).resolve().parent.parent / "metarise-creator-toolkit")).resolve()
 
 class WorkspaceTests(unittest.TestCase):
     def setUp(self):
@@ -93,10 +97,21 @@ class ProtocolIntegration(unittest.IsolatedAsyncioTestCase):
                 "2\n00:00:02,000 --> 00:00:04,500\nStart with one idea and share it.\n",
                 encoding="utf-8")
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
-            params = StdioServerParameters(
-                command=sys.executable, args=[str(Path(server.__file__).resolve())],
-                env={**os.environ, "METARISE_WORKSPACE": str(root), "METARISE_STUDIO_DIR": str(STUDIO)},
-            )
+            env = {**os.environ, "METARISE_WORKSPACE": str(root)}
+            if INSTALLED:
+                env.pop("METARISE_STUDIO_DIR", None)
+                command = shutil.which("metarise-mcp-server")
+                self.assertIsNotNone(command, "Install the wheel in the active environment.")
+                self.assertEqual(set(server.SCRIPT_NAMES), {p.name for p in STUDIO.glob("*.py")})
+                self.assertTrue((STUDIO / "LICENSE").is_file())
+                self.assertTrue((STUDIO / "REVISION").is_file())
+                version_text = subprocess.check_output([command, "--version"], text=True)
+                self.assertIn("metarise-mcp-server", version_text)
+                args = []
+            else:
+                command, args = sys.executable, [str(Path(server.__file__).resolve())]
+                env["METARISE_STUDIO_DIR"] = str(STUDIO)
+            params = StdioServerParameters(command=command, args=args, env=env)
             async with stdio_client(params) as (read, write):
                 async with ClientSession(read, write) as session:
                     await session.initialize()
