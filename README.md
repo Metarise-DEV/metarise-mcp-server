@@ -1,30 +1,102 @@
+<div align="center">
+
 # Metarise MCP Server
 
-**Local video production tools for Claude and other MCP clients.**
+**Bring local video production into your Claude workspace.**
 
-Turn a human-reviewed editing instruction into an actual Studio operation — inspect a recording, reframe it for vertical video, prepare captions and export draft clips. Metarise MCP Server connects to the existing [Metarise Studio](https://github.com/Metarise-DEV/metarise-creator-toolkit) processing engine; it does not duplicate that engine or require a separate paid editing API.
+Connect an MCP client to Metarise Studio's editing engine: inspect recordings, prepare vertical videos, generate captions and produce reviewable clips with natural-language instructions.
 
-`MCP client → Metarise MCP Server → Metarise Studio → local media exports`
+[Get started](#install) · [Connect to Claude](#connect-to-claude) · [Tool reference](#tools) · [Download v0.1.0](https://github.com/Metarise-DEV/metarise-mcp-server/releases/tag/v0.1.0)
 
-## Available tools
+[![MCP integration](https://github.com/Metarise-DEV/metarise-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/Metarise-DEV/metarise-mcp-server/actions/workflows/ci.yml)
+[MIT license](LICENSE) · [Studio engine](https://github.com/Metarise-DEV/metarise-creator-toolkit)
 
-| Tool | Action |
+</div>
+
+[![Actual Studio engine example: a landscape source and a captioned vertical export](https://github.com/Metarise-DEV/metarise-creator-toolkit/raw/main/metarise-hero.svg)](https://github.com/Metarise-DEV/metarise-creator-toolkit)
+
+<sub>Real Studio output from a short photo-based video. A separate MCP session reproduced the reframing and caption workflow below. [Photography and visual credits](https://github.com/Metarise-DEV/metarise-creator-toolkit/blob/main/VISUAL_CREDITS.md).</sub>
+
+## From instruction to export
+
+| You describe the edit | Metarise executes locally |
 | --- | --- |
-| `list_media` | Browse supported files in the configured folder. |
-| `inspect_media` | Read recording duration, dimensions and codec information. |
-| `reframe_video` | Export a vertical MP4 with center crop, padding or optional face tracking. |
-| `transcribe_media` | Generate an editable SRT using a cached local Whisper model. |
-| `render_captions` | Burn a matching SRT into a video with Studio caption styles. |
-| `plan_clips` | Rank transcript excerpts for editorial review. |
-| `plan_silence` | Suggest quiet and filler intervals for review. |
-| `plan_broll` | Suggest B-roll slots and concepts; does not fetch or insert media. |
-| `produce_drafts` | Create a ZIP of captioned vertical video drafts, SRTs and a timestamp manifest. |
+| “Inspect my recording. Do not edit it yet.” | Duration, frame size and codec information. |
+| “Find three excerpts worth reviewing.” | Ranked candidates with timestamps and transcript context. |
+| “Create a vertical draft with captions.” | A local MP4 or batch archive ready for editorial review. |
+
+```text
+Claude Desktop / Claude Code / MCP client
+                    │ MCP (stdio)
+                    ▼
+          Metarise MCP Server
+                    │ workspace-scoped tools
+                    ▼
+             Metarise Studio
+                    │ FFmpeg · optional Whisper / OpenCV
+                    ▼
+             Local media exports
+```
+
+### A real MCP execution
+
+The following result was observed in an actual local MCP client session using the photo-based sample and its supplied SRT captions. It is not a generated mockup or an interface screenshot.
+
+| Stage | Source | Completed export |
+| :--- | :--- | :--- |
+| Frame | 960 × 540 (16:9) | 720 × 1280 (9:16) |
+| Format | WebM / VP9 | MP4 / H.264 |
+| Duration | 6.00 s | 6.00 s |
+| Captions | Provided SRT | Rendered into video |
+
+<details>
+<summary>View the verified tool sequence and output</summary>
+
+```text
+inspect_media("field-study.webm")
+  960 × 540 · VP9 · 6.000 s
+
+reframe_video(source="field-study.webm", resolution="720p")
+  exports/job-17m4qdnb/vertical.mp4
+
+render_captions(source="exports/job-17m4qdnb/vertical.mp4",
+                transcript="field-study.srt", style="pop")
+  exports/job-ywlr9ybu/captioned.mp4
+
+inspect_media("exports/job-ywlr9ybu/captioned.mp4")
+  720 × 1280 · H.264 · 30 fps · 6.000 s
+```
+
+This is a shortened transcription of the actual result; generated job folder names change on every run.
+
+</details>
+
+## Tools
+
+Nine registered MCP tools, grouped by editing workflow.
+
+| Workflow | Tools | Result |
+| :--- | :--- | :--- |
+| **Explore** | `list_media`, `inspect_media` | Local file inventory and media metadata |
+| **Reframe** | `reframe_video` | Vertical MP4 — crop, pad or optional face tracking |
+| **Caption** | `transcribe_media`, `render_captions` | Editable SRT and captioned MP4 |
+| **Plan** | `plan_clips`, `plan_silence`, `plan_broll` | Reviewable editorial plans |
+| **Produce** | `produce_drafts` | ZIP of draft clips, SRTs and source timestamps |
+
+The planning tools propose edits; they do not publish content or predict engagement. Review the output before releasing it.
+
+<details>
+<summary>View the underlying Studio workspace</summary>
+
+[![Actual Metarise Studio application after a completed local export](https://github.com/Metarise-DEV/metarise-creator-toolkit/raw/main/metarise-workspace.svg)](https://github.com/Metarise-DEV/metarise-creator-toolkit)
+
+<sub>Studio is the separate processing engine. The MCP server does not replace its graphical interface.</sub>
+
+</details>
 
 ## Install
 
-Requirements: Python 3.12, Git, FFmpeg and FFprobe with H.264 encoding and libass support. On macOS install FFmpeg with `brew install ffmpeg`.
-
-Clone both repositories into the same parent folder:
+**Requirements:** Python 3.12, Git, FFmpeg and FFprobe with H.264 and libass. Install FFmpeg with `brew install ffmpeg` on macOS.
 
 ```sh
 git clone https://github.com/Metarise-DEV/metarise-creator-toolkit.git
@@ -36,85 +108,41 @@ python -m pip install -r requirements.txt
 mkdir -p "$HOME/MetariseMedia"
 ```
 
-On Windows activate with `.venv\Scripts\Activate.ps1` and create your own media folder.
-
-Optional capabilities require the corresponding Studio dependencies in the **same** virtual environment:
-
-```sh
-python -m pip install -r ../metarise-creator-toolkit/requirements-subtitles.txt
-python -m pip install -r ../metarise-creator-toolkit/requirements-smart-crop.txt
-```
-
-Transcription uses cached models only. Before calling the transcription tool, explicitly cache the desired model (for example, once with internet access: `python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"`). The server never initiates model downloads on a tool call. Existing SRTs work without Whisper.
+See the [installation guide](GUIDE.md#install) for Windows, local Whisper models and optional face tracking.
 
 ## Connect to Claude
 
-### Claude Desktop
+| Host | Setup |
+| :--- | :--- |
+| **Claude Desktop** | [Add the local server configuration](GUIDE.md#claude-desktop) |
+| **Claude Code** | [Register the MCP server](GUIDE.md#claude-code) |
+| **Other MCP clients** | Launch `server.py` with the virtual environment's Python over stdio. Set `METARISE_STUDIO_DIR` and `METARISE_WORKSPACE` to existing absolute paths. |
 
-Add a server to your existing `claude_desktop_config.json` under `mcpServers`. Replace the example absolute paths with your own. The example is for macOS/Linux; on Windows use the virtual environment's `python.exe` and JSON-escaped Windows paths.
+Once connected, put a trusted video in the configured workspace and ask the client to inspect it. The server performs its first render only when the corresponding tool is invoked.
 
-```json
-{
-  "mcpServers": {
-    "metarise": {
-      "command": "/absolute/path/metarise-mcp-server/.venv/bin/python",
-      "args": ["/absolute/path/metarise-mcp-server/server.py"],
-      "env": {
-        "METARISE_STUDIO_DIR": "/absolute/path/metarise-creator-toolkit",
-        "METARISE_WORKSPACE": "/absolute/path/MetariseMedia",
-        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-      }
-    }
-  }
-}
-```
+## Local processing, explicit boundaries
 
-Restart Claude Desktop, then look for Metarise's available tools. Adjust PATH so FFmpeg and FFprobe are available to the host.
+- No network listener or separate paid editing API. File processing is performed by your local Studio installation.
+- The server accepts workspace-relative paths and rejects traversal and symlinks that escape that workspace.
+- Each export has a separate job directory; original media files are not overwritten.
+- File names, metadata and transcript excerpts returned by tools may be shared with the MCP host/model. Use media you have permission to process.
 
-### Claude Code
+[Read the complete operating boundaries and validation notes](GUIDE.md#privacy-and-operating-boundaries).
 
-From the MCP repository directory with the virtual environment activated:
+## Documentation
 
-```sh
-claude mcp add --transport stdio \
-  --env "METARISE_STUDIO_DIR=$(cd ../metarise-creator-toolkit && pwd)" \
-  --env "METARISE_WORKSPACE=$HOME/MetariseMedia" \
-  metarise -- "$(pwd)/.venv/bin/python" "$(pwd)/server.py"
-```
+- [User guide](GUIDE.md) — installation, Claude Desktop and Claude Code configurations, optional models, privacy and tests.
+- [Source release v0.1.0](https://github.com/Metarise-DEV/metarise-mcp-server/releases/tag/v0.1.0) — download the adapter source.
+- [GitHub Actions](https://github.com/Metarise-DEV/metarise-mcp-server/actions) — MCP protocol and real media export checks.
+- [Metarise Studio](https://github.com/Metarise-DEV/metarise-creator-toolkit) — the local production engine.
+- [Issues](https://github.com/Metarise-DEV/metarise-mcp-server/issues) — reproducible bugs and feature requests.
 
-The configuration uses the standard local MCP stdio transport. See the official [Claude Code MCP guide](https://code.claude.com/docs/en/mcp) and [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) for host-specific configuration. Metarise is an independent open-source project, not an official Anthropic integration.
+Metarise MCP Server is an independent open-source integration, not an official Anthropic product. Installation in a particular Claude host and optional Whisper/OpenCV inference should be verified on the user's machine.
 
-## Example workflows
+---
 
-Copy a **trusted local** video and, optionally, its matching editable SRT into the configured workspace. Ask Claude:
+<div align="center">
 
-- “Inspect interview.mp4 and tell me its duration. Do not edit it yet.”
-- “Propose three 20–45 second excerpts using interview.srt. Show the timestamps and reasons for my review.”
-- “Create one 720p vertical draft using interview.mp4 and interview.srt. Keep the original and return the ZIP path.”
+**Metarise** · [MIT license](LICENSE)
 
-Outputs are written under `exports/job-…/` within the workspace. Paths returned by tools are relative to that folder's configured root. The clip-ranking tools use editorial heuristics, not a prediction of audience engagement. Review captions, framing and cuts before publishing.
-
-## Privacy and operating boundaries
-
-- The server uses stdio, not a network listener. Processing uses Studio and local FFmpeg; no API key is required.
-- Only relative paths inside the configured workspace are accepted, including after symlink resolution. Select a dedicated folder, not your home directory. Original files are not overwritten; each export has a new job directory.
-- Tool outputs, including file names, metadata, errors and transcript excerpts from the planning tools, may be passed to your MCP host/model. Use only material you have permission to process and share with that host.
-- Install only trusted Studio code and use trusted, ordinary media files. This is a local application, not a hardened operating-system sandbox for untrusted files, plugins or concurrent hostile filesystem changes.
-- Rendering is synchronous and may take time. Ten clips per batch maximum; a Studio operation times out after 20 minutes. Clients may enforce a shorter timeout. Long jobs may need to be divided.
-- B-roll composition and reviewed silence export remain available in the Studio GUI/CLI; this version exposes planning only.
-
-## Development
-
-With both repositories checked out, FFmpeg available and the MCP dependency installed:
-
-```sh
-python -m unittest -v
-```
-
-The integration test launches the actual Python MCP server over stdio, negotiates a client session, processes a generated media fixture with FFmpeg, checks the exported video geometry and audio, examines the draft archive and verifies that the source is unchanged. The suite also exercises path traversal and symlink restrictions. Set `METARISE_STUDIO_DIR` if the Studio checkout is elsewhere.
-
-The optional Whisper and face-detection inference paths require cached models and representative media for separate validation. Host-specific installation in Claude Desktop or Claude Code should be confirmed on the user's own machine.
-
-## License
-
-[MIT](LICENSE). Built by Metarise.
+</div>
